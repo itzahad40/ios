@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xposed_desc">Announce mic: a boosted mic or an announcement into the voice chats of other apps</string>
+    <!-- LSPosed's recommended scope. To add an app: here and in Announce.PACKAGES -->
+    <string-array name="xposed_scope">
+        <item>org.telegram.messenger</item>
+        <item>org.telegram.messenger.web</item>
+        <item>org.thunderdog.challegram</item>
+        <item>com.discord</item>
+        <item>com.instagram.android</item>
+        <item>com.whatsapp</item>
+        <item>com.whatsapp.w4b</item>
+        <item>com.starmakerinteractive.starmaker</item>
+    </string-array>
+</resources>

@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Free memory while iOS runs (MemoryCleaner): other apps' background processes, Android 13 and older -->
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".AsoftApp"
+        android:extractNativeLibs="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="ASoftware iOS"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- LSPosed / EdXposed module metadata: this app is also the module of Announce mic (MicHook) -->
+        <meta-data android:name="xposedmodule" android:value="true" />
+        <meta-data android:name="xposeddescription" android:value="@string/xposed_desc" />
+        <meta-data android:name="xposedminversion" android:value="82" />
+        <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
+
+        <!-- Announce mic: the control panel with Fight mode -->
+        <activity
+            android:name=".AnnounceActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".SetupActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <!-- what the app kept when something went wrong (CrashReport's records), the app's log, the GPU check's -->
+        <activity
+            android:name=".LogsActivity"
+            android:exported="false" />
+
+        <!-- exported in the debug build only: adb starts it in tests -->
+        <activity
+            android:name=".ScreenActivity"
+            android:exported="${testExported}"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+
+        <!-- exported in the debug build only: driven from adb -->
+        <service
+            android:name=".GuestService"
+            android:exported="${testExported}"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Runs the emulated iPhone while the user has it open" />
+        </service>
+
+        <!-- the setup from Apple (PhoneSetup); exported in the debug build only: driven from adb -->
+        <service
+            android:name=".SetupService"
+            android:exported="${testExported}"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Downloads iOS from Apple and builds its disk on the phone, while the user waits for it" />
+        </service>
+
+        <!-- the GPU check before iOS 26 / watchOS are downloaded (GpuCheck): its own process, so a driver
+             that crashes takes only that one; exported in the debug build only: driven from adb -->
+        <service
+            android:name=".GpuCheckService"
+            android:exported="${testExported}"
+            android:process=":gpucheck" />
+
+        <!-- exported in the debug build only: driven from adb -->
+        <service
+            android:name=".EngineService"
+            android:exported="${testExported}"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Runs the emulated device while its screen is on" />
+        </service>
+
+        <!-- pairing with this phone's Wireless debugging (WirelessAdb): the code goes into its notification -->
+        <service
+            android:name=".WadbPairService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Waits for the pairing code of Wireless debugging while the user reads it in Settings" />
+        </service>
+        <!-- Announce mic: the hooked apps read their config and the announcement from here (only the packages
+             in Announce.PACKAGES are let in: AnnounceProvider.allowed) -->
+        <provider
+            android:name=".AnnounceProvider"
+            android:authorities="${applicationId}.announce"
+            android:exported="true" />
+
+        <!-- keeps the app, and so that provider, alive in the background while Announce mic is used -->
+        <service
+            android:name=".AnnounceKeepAlive"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the announcement microphone feed running while the user has it switched on" />
+        </service>
+
+        <!-- a log shared as a file (ShareProvider): only cache/share, only to the app the share sheet grants a URI to -->
+        <provider
+            android:name=".ShareProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>
