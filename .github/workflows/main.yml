@@ -1,3 +1,4 @@
+
 name: Build APK
 
 on:
@@ -12,6 +13,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+
     steps:
       - uses: actions/checkout@v4
 
@@ -20,12 +22,18 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
+      # Updated from v3 to v4
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
 
-      - name: Install the Android SDK parts this project asks for
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.13846066" "cmake;3.22.1"
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;29.0.13846066" \
+            "cmake;3.22.1"
 
-      # gradle.properties points at Android Studio's JDK on the author's Windows PC; here the JDK is the one set up above
+      # Remove the Windows-specific JDK path
       - name: Drop the Windows JDK path
         run: sed -i '/^org.gradle.java.home=/d' gradle.properties
 
@@ -36,7 +44,9 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: asoft-ios-announce-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
