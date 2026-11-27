@@ -1,0 +1,42 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install the Android SDK parts this project asks for
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.13846066" "cmake;3.22.1"
+
+      # gradle.properties points at Android Studio's JDK on the author's Windows PC; here the JDK is the one set up above
+      - name: Drop the Windows JDK path
+        run: sed -i '/^org.gradle.java.home=/d' gradle.properties
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asoft-ios-announce-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
